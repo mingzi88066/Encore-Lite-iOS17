@@ -1,0 +1,51 @@
+name: Build Encore Lite iOS17 中文版
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'scripts/ci_zh_patch.py'
+      - 'tweak/**'
+      - '.github/workflows/build-zh.yml'
+
+jobs:
+  build-zh:
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ldid
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL "https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_macosx_x86_64" -o "$HOME/.local/bin/ldid"
+          chmod +x "$HOME/.local/bin/ldid"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          ldid -h | head -n 2 || true
+          xcodebuild -version
+          xcrun --show-sdk-path
+          xcrun swiftc --version
+
+      - name: Build iOS 18 edition deb
+        run: python3 scripts/ci_zh_patch.py --edition ios17 --out-dir build/zh
+
+      - name: Build iOS 18 + iOS 26 edition deb
+        run: python3 scripts/ci_zh_patch.py --edition ios26 --out-dir build/zh
+
+      - name: Inspect debs
+        run: |
+          set -euo pipefail
+          ls -lh build/zh/*.deb
+          shasum -a 256 build/zh/*.deb
+          ar t build/zh/dev.px86.encore-lite_0.4.12-ios17.1-zh1_iphoneos-arm64e.deb
+
+      - name: Upload debs
+        uses: actions/upload-artifact@v4
+        with:
+          name: encore-lite-ios17-zh-debs
+          path: build/zh/*.deb
+          if-no-files-found: error
+          retention-days: 14
