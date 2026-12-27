@@ -1,15 +1,13 @@
 Package: dev.px86.encore-lite
-Name: Encore Lite (iOS 17 -> iOS 18 + iOS 26)
-Version: 0.4.12-ios17.2-ios26
+Name: Encore Lite 中文版 (iOS 17，含 iOS 26 扩展)
+Version: 0.4.12-ios17.2-ios26-zh1
 Architecture: @ARCHITECTURE@
 Section: Tweaks
 Maintainer: px86 <68357832+px86-dev@users.noreply.github.com>
-Author: px86 (iOS 17 RootHide + iOS 26 Extended port)
+Author: px86 (iOS 17 RootHide + iOS 26 Extended port) / 中文版
 Depends: firmware (>= 17.0), firmware (<< 18.0), ellekit, ldid, launchctl
 Suggests: ai.akemi.appsyncunified | xyz.cypwn.appsyncunified | net.angelxwind.appsyncunified | com.dao.appsyncunified
-Description: Run App Store apps that need iOS 18 or iOS 26 on iOS 17.0 (Dopamine-RootHide).
- Extended edition with Swift 6.2/6.4 runtime backports (InlineArray, UTF8Span,
- OutputSpan, swift_cvw_*), iOS 26 framework shims (FoundationModels, DataDetection,
- CoreText, etc.), and unlocked iOS 26 install/patcher support. App Store version
- spoofs 26.2 by default; create /private/var/tmp/encore-spoof-ios18 to fall back
- to 18.7. Remember to enable Tweak Injection in RootHide's App List. Not every app works.
+Description: 中文版 iOS 26 扩展版：在 iOS 17.0（Dopamine-RootHide）上运行需要 iOS 18 或 iOS 26 的 App Store 应用。
+ 包含 Swift 6.2/6.4 运行时后移植与 iOS 26 框架垫片，并放开 iOS 26 应用的安装与适配。
+ 默认将 App Store 版本伪装为 iOS 26.2；创建空文件 /private/var/tmp/encore-spoof-ios18 可切回 18.7。
+ 需在 RootHide Manager 的 App 列表中为已适配的 App 开启插件注入。并非所有 App 都能正常运行。

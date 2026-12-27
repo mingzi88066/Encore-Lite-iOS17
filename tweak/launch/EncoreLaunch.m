@@ -3,6 +3,7 @@
 // Loaded into SpringBoard. An app that needs iOS 17 or 18 stops at launch until encore-patch has replaced its program, and opening it
 // meanwhile disturbs the decryption, which launches it too. The decryption's own launches are suspended ones and pass.
 #import "Waiting.h"
+#import "../Localization.h"
 #include <dlfcn.h>
 #include <errno.h>
 #include <notify.h>
@@ -42,7 +43,7 @@ static void explain(NSString *header, NSString *message, NSString *app) {
         NSDictionary *alert = @{
             @"AlertHeader": header,
             @"AlertMessage": message,
-            @"DefaultButtonTitle": @"OK",
+            @"DefaultButtonTitle": ELText(@"OK", @"好"),
         };
         SInt32 error = 0;
         shown = create(NULL, 0, 0, &error, (__bridge CFDictionaryRef)alert);
@@ -64,12 +65,13 @@ static BOOL held(id application) {
     if (!waits && !failure) return NO;
     NSString *name = get(application, "displayName");
     if (![name isKindOfClass:NSString.class] || !name.length) name = url.lastPathComponent.stringByDeletingPathExtension;
-    if (waits) explain([NSString stringWithFormat:@"“%@” Is Not Ready Yet", name],
-                       [NSString stringWithFormat:@"Encore Lite is still adapting it for iOS %d. This usually takes about a minute. Try again shortly.", ENCORE_HOST_IOS], url.path);
+    if (waits) explain([NSString stringWithFormat:ELText(@"“%@” Is Not Ready Yet", @"“%@”尚未准备就绪"), name],
+                       [NSString stringWithFormat:ELText(@"Encore Lite is still adapting it for iOS %d. This usually takes about a minute. Try again shortly.", @"Encore Lite 仍在为 iOS %d 适配此 App，通常需要一分钟左右，请稍后重试。"), ENCORE_HOST_IOS], url.path);
     // It opens all the same, and most likely closes at once: say why.
-    else explain([NSString stringWithFormat:@"“%@” Could Not Be Adapted", name],
-                 [NSString stringWithFormat:@"It will probably close right away. Keep the phone unlocked: Encore Lite tries again within half an hour. "
-                                            "If this stays, use Export Logs in the Encore Lite app.\n\n%@", failure], nil);
+    else explain([NSString stringWithFormat:ELText(@"“%@” Could Not Be Adapted", @"“%@”适配失败"), name],
+                 [NSString stringWithFormat:ELText(@"It will probably close right away. Keep the phone unlocked: Encore Lite tries again within half an hour. "
+                                            "If this stays, use Export Logs in the Encore Lite app.\n\n%@", @"App 可能会立即关闭。请保持手机解锁：Encore Lite 会在半小时内自动重试。"
+                                            "如果持续如此，请在 Encore Lite App 中导出日志。\n\n%@"), failure], nil);
     return waits;
 }
 
@@ -89,9 +91,10 @@ static void watchWithoutHooks(int pid, int looks) {
         NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:[app stringByAppendingPathComponent:@"Info.plist"]];
         NSString *name = info[@"CFBundleDisplayName"] ?: info[@"CFBundleName"];
         if (![name isKindOfClass:NSString.class] || !name.length) name = app.lastPathComponent.stringByDeletingPathExtension;
-        explain([NSString stringWithFormat:@"“%@” Needs Tweak Injection", name],
-                [NSString stringWithFormat:@"Encore Lite has to repair parts of iOS %d while this app runs, and tweak injection is turned off for it. "
-                 "Turn it on for this app in your jailbreak’s settings (on RootHide: the app list), then open it again.", ENCORE_HOST_IOS], nil);
+        explain([NSString stringWithFormat:ELText(@"“%@” Needs Tweak Injection", @"“%@”需要开启插件注入"), name],
+                [NSString stringWithFormat:ELText(@"Encore Lite has to repair parts of iOS %d while this app runs, and tweak injection is turned off for it. "
+                 "Turn it on for this app in your jailbreak’s settings (on RootHide: the app list), then open it again.", @"Encore Lite 需要在此 App 运行时修复 iOS %d 的部分功能，但该 App 的插件注入处于关闭状态。"
+                 "请在越狱设置中为此 App 开启插件注入（RootHide：App 列表），然后重新打开。"), ENCORE_HOST_IOS], nil);
     } else if (looks > 0) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 4), dispatch_get_main_queue(), ^{ watchWithoutHooks(pid, looks - 1); });
 }
 

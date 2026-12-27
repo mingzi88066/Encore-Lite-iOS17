@@ -1,13 +1,13 @@
 Package: dev.px86.encore-lite
-Name: Encore Lite (iOS 17)
-Version: 0.4.12-ios17.1
+Name: Encore Lite 中文版 (iOS 17)
+Version: 0.4.12-ios17.1-zh1
 Architecture: @ARCHITECTURE@
 Section: Tweaks
 Maintainer: px86 <68357832+px86-dev@users.noreply.github.com>
-Author: px86 (iOS 17 RootHide port)
+Author: px86 (iOS 17 RootHide port) / 中文版
 Depends: firmware (>= 17.0), firmware (<< 18.0), ellekit, ldid, launchctl
 Suggests: ai.akemi.appsyncunified | xyz.cypwn.appsyncunified | net.angelxwind.appsyncunified | com.dao.appsyncunified
-Description: Run App Store apps that need iOS 18 on iOS 17.0 (Dopamine-RootHide).
- Get an app from the App Store as usual. Encore Lite lets iOS 17.0 install it,
- then adapts it on the phone so it opens. Remember to enable Tweak Injection
- for adapted apps in RootHide's App List. Not every app works.
+Description: 中文版：在 iOS 17.0（Dopamine-RootHide）上运行需要 iOS 18 的 App Store 应用。
+ 正常从 App Store 安装或更新应用，Encore Lite 会在后台自动适配。
+ 需在 RootHide Manager 的 App 列表中为已适配的 App 开启插件注入。
+ 并非所有 App 都能正常运行。

@@ -1,4 +1,5 @@
 #import "DecryptDay.h"
+#import "../Localization.h"
 #import <WebKit/WebKit.h>
 
 static NSString *const kDecryptUA =
@@ -106,11 +107,11 @@ static NSString *cborPayloadCSV(NSString *appID, NSString *version) {
     __weak typeof(self) weakSelf = self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 90 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
         typeof(self) me = weakSelf;
-        if (me && !me->_downloadStarted) [me fail:@"decrypt.day took too long to give a download link."];
+        if (me && !me->_downloadStarted) [me fail:ELText(@"decrypt.day took too long to give a download link.", @"获取 decrypt.day 下载链接超时。")];
     });
-    [self report:@"Looking up app page…"];
+    [self report:ELText(@"Looking up app page…", @"正在查找 App 页面…")];
     NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"https://decrypt.day/app/%@", _appStoreID]];
-    if (!url) { [self fail:@"Bad App Store id"]; return; }
+    if (!url) { [self fail:ELText(@"Bad App Store id", @"App Store ID 无效")]; return; }
     NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:url];
     req.timeoutInterval = 30;
     [req setValue:kDecryptUA forHTTPHeaderField:@"User-Agent"];
@@ -121,12 +122,12 @@ static NSString *cborPayloadCSV(NSString *appID, NSString *version) {
         NSString *html = data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : nil;
         dlog(@"app page http=%ld len=%lu err=%@", (long)h.statusCode, (unsigned long)data.length, err ?: @"none");
         if (err || !html.length) {
-            dispatch_async(dispatch_get_main_queue(), ^{ [self fail:[NSString stringWithFormat:@"App page fetch failed: %@", err.localizedDescription ?: @"empty"]]; });
+            dispatch_async(dispatch_get_main_queue(), ^{ [self fail:[NSString stringWithFormat:ELText(@"App page fetch failed: %@", @"无法获取 App 页面（%@）"), err.localizedDescription ?: ELText(@"empty", @"响应为空")]]; });
             return;
         }
         if (h.statusCode != 200) {
-            NSString *reason = h.statusCode == 403 ? @"decrypt.day refused this connection (403). That can happen on a VPN or a shared network: try another one, or try again later."
-                : h.statusCode == 404 ? @"decrypt.day does not have this app." : [NSString stringWithFormat:@"decrypt.day answered with an error (%ld). Try again later.", (long)h.statusCode];
+            NSString *reason = h.statusCode == 403 ? ELText(@"decrypt.day refused this connection (403). That can happen on a VPN or a shared network: try another one, or try again later.", @"decrypt.day 拒绝了连接（403）。使用 VPN 或共享网络时可能遇到此问题，请切换网络或稍后重试。")
+                : h.statusCode == 404 ? ELText(@"decrypt.day does not have this app.", @"decrypt.day 未收录此 App。") : [NSString stringWithFormat:ELText(@"decrypt.day answered with an error (%ld). Try again later.", @"decrypt.day 返回错误（%ld），请稍后重试。"), (long)h.statusCode];
             dispatch_async(dispatch_get_main_queue(), ^{ [self fail:reason]; });
             return;
         }
@@ -152,7 +153,7 @@ static NSString *cborPayloadCSV(NSString *appID, NSString *version) {
         }
         dlog(@"metadata internal=%@ version=%@", appID, ver);
         if (!appID.length || !ver.length) {
-            dispatch_async(dispatch_get_main_queue(), ^{ [self fail:@"Could not read app metadata"]; });
+            dispatch_async(dispatch_get_main_queue(), ^{ [self fail:ELText(@"Could not read app metadata", @"无法读取 App 信息")]; });
             return;
         }
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -167,7 +168,7 @@ static NSString *cborPayloadCSV(NSString *appID, NSString *version) {
 
 - (void)fetchFileList {
     if (_finished) return;
-    [self report:@"Finding download file…"];
+    [self report:ELText(@"Finding download file…", @"正在查找下载文件…")];
     NSString *csv = cborPayloadCSV(_internalAppID, _version);
     NSString *boundary = [[NSUUID UUID].UUIDString stringByReplacingOccurrencesOfString:@"-" withString:@""];
     NSMutableData *body = [NSMutableData data];
@@ -229,7 +230,7 @@ static NSString *cborPayloadCSV(NSString *appID, NSString *version) {
             }
         }
         if (!fileID.length) {
-            dispatch_async(dispatch_get_main_queue(), ^{ [self fail:@"No download file found for this app"]; });
+            dispatch_async(dispatch_get_main_queue(), ^{ [self fail:ELText(@"No download file found for this app", @"未找到此 App 的下载文件")]; });
             return;
         }
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -241,7 +242,7 @@ static NSString *cborPayloadCSV(NSString *appID, NSString *version) {
 
 - (void)startWebView {
     if (_finished) return;
-    [self report:@"Loading decrypt.day download page…"];
+    [self report:ELText(@"Loading decrypt.day download page…", @"正在载入 decrypt.day 下载页面…")];
     WKWebViewConfiguration *config = [WKWebViewConfiguration new];
     config.websiteDataStore = [WKWebsiteDataStore nonPersistentDataStore];
     config.preferences.javaScriptCanOpenWindowsAutomatically = YES;
@@ -336,7 +337,7 @@ static NSString *cborPayloadCSV(NSString *appID, NSString *version) {
         for (id value in [flat reverseObjectEnumerator]) {
             if ([value isKindOfClass:NSString.class] && ![(NSString *)value isEqualToString:@"verify"]) { message = value; break; }
         }
-        if (!message.length) message = [NSString stringWithFormat:@"decrypt.day verification failed (%@)", outer[@"status"] ?: @"error"];
+        if (!message.length) message = [NSString stringWithFormat:ELText(@"decrypt.day verification failed (%@)", @"decrypt.day 验证失败（%@）"), outer[@"status"] ?: ELText(@"error", @"未知错误")];
         dlog(@"verify failed: %@", message);
         dispatch_async(dispatch_get_main_queue(), ^{ [self fail:message]; });
         return;
@@ -350,7 +351,7 @@ static NSString *cborPayloadCSV(NSString *appID, NSString *version) {
     if (!_loadedDL) {
         if ([url containsString:@"/dl/"]) {
             _loadedDL = YES;
-            [self report:@"Checking download page…"];
+            [self report:ELText(@"Checking download page…", @"正在检查下载页面…")];
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(4.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
                 [self pollAndClick];
             });
@@ -379,11 +380,11 @@ static NSString *cborPayloadCSV(NSString *appID, NSString *version) {
 - (void)pageFailed:(NSError *)error {
     // A page that navigates on before it has loaded reports the first load as cancelled.
     if ([error.domain isEqualToString:NSURLErrorDomain] && error.code == NSURLErrorCancelled) return;
-    if (!_downloadStarted) [self fail:[NSString stringWithFormat:@"The decrypt.day page did not load: %@", error.localizedDescription]];
+    if (!_downloadStarted) [self fail:[NSString stringWithFormat:ELText(@"The decrypt.day page did not load: %@", @"无法载入 decrypt.day 页面（%@）"), error.localizedDescription]];
 }
 
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
-    if (!_downloadStarted) [self fail:@"The decrypt.day page stopped unexpectedly."];
+    if (!_downloadStarted) [self fail:ELText(@"The decrypt.day page stopped unexpectedly.", @"decrypt.day 页面意外停止运行。")];
 }
 
 - (void)pollAndClick {
@@ -412,7 +413,7 @@ static NSString *cborPayloadCSV(NSString *appID, NSString *version) {
                 dlog(@"poll %@", result ?: err);
             }];
         }
-        if (_pollCount > 90) { [self fail:@"Timed out waiting for decrypt.day link"]; return; }
+        if (_pollCount > 90) { [self fail:ELText(@"Timed out waiting for decrypt.day link", @"等待 decrypt.day 链接超时")]; return; }
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self pollAndClick]; });
         return;
     }
@@ -438,7 +439,7 @@ static NSString *cborPayloadCSV(NSString *appID, NSString *version) {
         }
         if ([state isKindOfClass:NSDictionary.class] && [state[@"ok"] intValue]) {
             self->_clicked = YES;
-            [self report:@"Waiting for Turnstile and download link…"];
+            [self report:ELText(@"Waiting for Turnstile and download link…", @"正在等待 Turnstile 验证和下载链接…")];
         }
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.7 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self pollAndClick]; });
     }];
@@ -447,7 +448,7 @@ static NSString *cborPayloadCSV(NSString *appID, NSString *version) {
 - (void)beginDownload {
     if (_finished || _downloadStarted || !_signedURL.length) return;
     _downloadStarted = YES;
-    [self report:@"Downloading IPA from decrypt.day…"];
+    [self report:ELText(@"Downloading IPA from decrypt.day…", @"正在从 decrypt.day 下载 IPA…")];
     dlog(@"begin download %@", _signedURL);
     NSURL *url = [NSURL URLWithString:_signedURL];
     NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:url];
@@ -460,7 +461,7 @@ static NSString *cborPayloadCSV(NSString *appID, NSString *version) {
         NSString *quota = [h isKindOfClass:NSHTTPURLResponse.class] ? (h.allHeaderFields[@"x-quota-exceeded"] ?: h.allHeaderFields[@"X-Quota-Exceeded"]) : nil;
         dlog(@"download done status=%ld quota=%@ err=%@ loc=%@", status, quota ?: @"no", err ?: @"none", location);
         if (err || !location) {
-            dispatch_async(dispatch_get_main_queue(), ^{ [self fail:[NSString stringWithFormat:@"Download failed: %@", err.localizedDescription ?: @"network error"]]; });
+            dispatch_async(dispatch_get_main_queue(), ^{ [self fail:[NSString stringWithFormat:ELText(@"Download failed: %@", @"下载失败（%@）"), err.localizedDescription ?: ELText(@"network error", @"网络错误")]]; });
             return;
         }
         NSData *head = [[NSFileHandle fileHandleForReadingAtPath:location.path] readDataOfLength:4096];
@@ -477,15 +478,15 @@ static NSString *cborPayloadCSV(NSString *appID, NSString *version) {
             NSError *moveErr = nil;
             BOOL ok = [NSFileManager.defaultManager moveItemAtURL:location toURL:[NSURL fileURLWithPath:dest] error:&moveErr];
             if (!ok) {
-                dispatch_async(dispatch_get_main_queue(), ^{ [self fail:[NSString stringWithFormat:@"Could not save IPA: %@", moveErr.localizedDescription]]; });
+                dispatch_async(dispatch_get_main_queue(), ^{ [self fail:[NSString stringWithFormat:ELText(@"Could not save IPA: %@", @"无法保存 IPA（%@）"), moveErr.localizedDescription]]; });
                 return;
             }
             dlog(@"saved IPA %@ (%@ bytes)", dest, size);
-            dispatch_async(dispatch_get_main_queue(), ^{ [self finishWithStatus:[NSString stringWithFormat:@"Downloaded %@ (%@ bytes)", dest, size] path:dest error:nil]; });
+            dispatch_async(dispatch_get_main_queue(), ^{ [self finishWithStatus:[NSString stringWithFormat:ELText(@"Downloaded %@ (%@ bytes)", @"已下载 %@（%@ 字节）"), dest, size] path:dest error:nil]; });
         } else {
             NSString *body = [[NSString alloc] initWithData:head encoding:NSISOLatin1StringEncoding] ?: @"";
-            NSString *reason = quota ? @"decrypt.day says its download quota is exceeded. Try again later." : (status == 403 ? @"decrypt.day download rejected (403)" : [NSString stringWithFormat:@"unexpected response (%ld)", status]);
-            if ([body containsString:@"Quota Exceeded"]) reason = @"decrypt.day says its download quota is exceeded. Try again later.";
+            NSString *reason = quota ? ELText(@"decrypt.day says its download quota is exceeded. Try again later.", @"decrypt.day 下载额度已用完，请稍后重试。") : (status == 403 ? ELText(@"decrypt.day download rejected (403)", @"decrypt.day 拒绝了下载请求（403）") : [NSString stringWithFormat:ELText(@"unexpected response (%ld)", @"服务器响应异常（%ld）"), status]);
+            if ([body containsString:@"Quota Exceeded"]) reason = ELText(@"decrypt.day says its download quota is exceeded. Try again later.", @"decrypt.day 下载额度已用完，请稍后重试。");
             dlog(@"download not IPA: %@", reason);
             dispatch_async(dispatch_get_main_queue(), ^{ [self fail:reason]; });
         }
@@ -494,7 +495,7 @@ static NSString *cborPayloadCSV(NSString *appID, NSString *version) {
     [NSTimer scheduledTimerWithTimeInterval:0.5 repeats:YES block:^(NSTimer *timer) {
         if (self->_finished || task.state != NSURLSessionTaskStateRunning) { [timer invalidate]; return; }
         int64_t total = task.countOfBytesExpectedToReceive, done = task.countOfBytesReceived;
-        if (total > 0 && self->_progress) self->_progress([NSString stringWithFormat:@"Downloading… %d%% of %@", (int)(done * 100 / total),
+        if (total > 0 && self->_progress) self->_progress([NSString stringWithFormat:ELText(@"Downloading… %d%% of %@", @"正在下载… 已完成 %d%%，共 %@"), (int)(done * 100 / total),
             [NSByteCountFormatter stringFromByteCount:total countStyle:NSByteCountFormatterCountStyleFile]]);
     }];
 }

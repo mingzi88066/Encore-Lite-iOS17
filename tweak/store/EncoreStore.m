@@ -11,6 +11,7 @@
 #include <objc/runtime.h>
 #include <os/log.h>
 #include <unistd.h>
+#import "../Localization.h"
 
 static NSString *const kDecryptDayOn = @"/private/var/tmp/encore-decryptday.on";
 static NSString *const kSpoofOff    = @"/private/var/tmp/encore-installer.off";
@@ -160,9 +161,9 @@ static NSString *const kGet = @"GET*", *const kOpen = @"OPEN";
         if (!adamID) {
             os_log(OS_LOG_DEFAULT, "EncoreStore: no adam ID for '%{public}@'", name ?: @"?");
             dispatch_async(dispatch_get_main_queue(), ^{
-                UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Encore Lite" message:@"This app could not be looked up. Try again, or open its own page first."
+                UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Encore Lite" message:ELText(@"This app could not be looked up. Try again, or open its own page first.", @"无法查询此 App，请重试，或先打开它的详情页。")
                                                                         preferredStyle:UIAlertControllerStyleAlert];
-                [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+                [alert addAction:[UIAlertAction actionWithTitle:ELText(@"OK", @"好") style:UIAlertActionStyleDefault handler:nil]];
                 UIViewController *top = self.button.window.rootViewController;
                 while (top.presentedViewController) top = top.presentedViewController;
                 [top presentViewController:alert animated:YES completion:nil];

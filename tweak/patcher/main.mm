@@ -19,6 +19,7 @@
 #import <CommonCrypto/CommonDigest.h>
 #import <UserNotifications/UserNotifications.h>
 #include <TargetConditionals.h>
+#import "../Localization.h"
 #include <copyfile.h>
 #include <dlfcn.h>
 #include <fcntl.h>
@@ -114,7 +115,7 @@ static bool sAuto = false;
 
 [[noreturn]] static void fail(NSString *format, ...) {
     va_list args; va_start(args, format);
-    NSString *s = [[NSString alloc] initWithFormat:format arguments:args]; va_end(args);
+    NSString *s = ELReason([[NSString alloc] initWithFormat:format arguments:args]); va_end(args);
     throw std::runtime_error(s.UTF8String);
 }
 static void say(NSString *format, ...) {
@@ -1203,8 +1204,8 @@ static bool ownChoices() {
 }
 static int sUpdated = 0;                    // by themselves, since the last notification about that
 static void tellFailure(const App &a, bool update, NSString *reason, bool again) {
-    notify(a.identifier, [NSString stringWithFormat:update ? @"%@ was not updated" : @"%@ could not be patched", a.name],
-           [NSString stringWithFormat:@"%@.%@%@", reason, update ? @" It keeps its older patch." : @"", again ? @" It will be tried again by itself." : @""]);
+    notify(a.identifier, [NSString stringWithFormat:update ? ELText(@"%@ was not updated", @"%@ 未能更新") : ELText(@"%@ could not be patched", @"%@ 打补丁失败"), a.name],
+           [NSString stringWithFormat:@"%@.%@%@", reason, update ? ELText(@" It keeps its older patch.", @" 将继续使用旧补丁。") : @"", again ? ELText(@" It will be tried again by itself.", @" 稍后会自动重试。") : @""]);
 }
 static void forgetFailure(NSString *identifier) {
     NSString *file = statePath(@"failures.plist");
@@ -1230,7 +1231,7 @@ static void serve(NSString *identifier, NSString *action) {
         embed(a, record[@"embedded"]);
         NSMutableDictionary *updated = [record mutableCopy]; updated[@"library"] = digestOf(record[@"embedded"]); updated[@"date"] = NSDate.date;
         if (![updated writeToFile:[recordFolder(identifier) stringByAppendingPathComponent:@"record.plist"] atomically:YES]) fail(@"cannot write the record");
-        notify(identifier, [a.name stringByAppendingString:@" is ready"], @"Its libraries were installed again.");
+        notify(identifier, [a.name stringByAppendingString:ELText(@" is ready", @" 已准备就绪")], ELText(@"Its libraries were installed again.", @"兼容库已重新安装。"));
         return;
     }
     setSkipped(identifier, false);
@@ -1245,7 +1246,7 @@ static void serve(NSString *identifier, NSString *action) {
         if (update) undoHalfSigned(a);
         separately(a, update && conditionOf(a) == Patched, again);
         [failures removeObjectForKey:identifier];
-        notify(identifier, [a.name stringByAppendingString:update ? @" is updated" : @" is ready"], update ? @"Its patch is up to date." : @"It is patched and can be opened.");
+        notify(identifier, [a.name stringByAppendingString:update ? ELText(@" is updated", @" 已更新") : ELText(@" is ready", @" 已准备就绪")], update ? ELText(@"Its patch is up to date.", @"补丁已是最新版本。") : ELText(@"It is patched and can be opened.", @"已打好补丁，可以打开。"));
     }
     catch (const std::exception &e) {
         // Three tries: the next is up to the user.
@@ -1327,7 +1328,7 @@ static bool automaticPass() {
         try {
             separately(a, update, tries == 2);
             if (update) sUpdated++;
-            else notify(a.identifier, [a.name stringByAppendingString:@" is ready"], @"It is patched and can be opened.");
+            else notify(a.identifier, [a.name stringByAppendingString:ELText(@" is ready", @" 已准备就绪")], ELText(@"It is patched and can be opened.", @"已打好补丁，可以打开。"));
             patched++; [failures removeObjectForKey:a.identifier];
         }
         catch (const std::exception &e) {
@@ -1342,7 +1343,7 @@ static bool automaticPass() {
     const bool again = patched || chosen || requests().count || manual != manualUpdates() || now.tv_sec != before.tv_sec || now.tv_nsec != before.tv_nsec;
     if (!again) publish(apps, skipped, failures, 1);        // what failed waits for half an hour
     if (!again && sUpdated) {
-        notify(@"updates", @"Patches updated", [NSString stringWithFormat:@"%d %s up to date with this version of Encore Lite.", sUpdated, sUpdated == 1 ? "app is" : "apps are"]);
+        notify(@"updates", ELText(@"Patches updated", @"补丁已更新"), [NSString stringWithFormat:ELText(@"%d %s up to date with this version of Encore Lite.", @"%d 个 App 已按当前版本的 Encore Lite 更新完成。"), sUpdated, sUpdated == 1 ? "app is" : "apps are"]);
         sUpdated = 0;
     }
     // Forget the files of apps that are gone.
